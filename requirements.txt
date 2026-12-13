@@ -10,5 +10,5 @@ uvicorn==0.34.3    # les versions >= 0.35 exigent websockets >= 13
 httpx==0.29.0      # client HTTP asynchrone des custom actions
 
 # Tests
-pytest==8.4.2
+pytest==9.0.3
 pytest-asyncio==1.5.0
