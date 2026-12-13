@@ -11,7 +11,8 @@ Lancer les tests :
 import pytest
 from fastapi.testclient import TestClient
 
-from api_commandes.main import app, demandes_conseiller, reinitialiser_donnees
+from api_commandes.donnees import demandes_conseiller, reinitialiser_donnees
+from api_commandes.main import app
 
 client = TestClient(app)
 
