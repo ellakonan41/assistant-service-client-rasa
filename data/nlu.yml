@@ -1,91 +1,88 @@
+# Données NLU : des exemples de phrases pour chaque intent.
+# Le modèle apprend à classer une phrase nouvelle dans le bon intent.
+# Annotation des entités : [valeur](nom_entite)
 version: "3.1"
 
 nlu:
-- intent: greet
-  examples: |
-    - hey
-    - hello
-    - hi
-    - hello there
-    - good morning
-    - good evening
-    - moin
-    - hey there
-    - let's go
-    - hey dude
-    - goodmorning
-    - goodevening
-    - good afternoon
+  - intent: saluer
+    examples: |
+      - bonjour
+      - salut
+      - bonsoir
+      - hello
+      - coucou
+      - bonjour à vous
+      - salut, ça va ?
+      - bonjour, j'ai besoin d'aide
+      - re bonjour
+      - hey
 
-- intent: goodbye
-  examples: |
-    - cu
-    - good by
-    - cee you later
-    - good night
-    - bye
-    - goodbye
-    - have a nice day
-    - see you around
-    - bye bye
-    - see you later
+  - intent: au_revoir
+    examples: |
+      - au revoir
+      - bye
+      - à bientôt
+      - bonne journée
+      - bonne soirée
+      - à plus
+      - ciao
+      - c'est tout, au revoir
+      - je n'ai plus besoin de rien, au revoir
+      - à la prochaine
 
-- intent: affirm
-  examples: |
-    - yes
-    - y
-    - indeed
-    - of course
-    - that sounds good
-    - correct
+  - intent: remercier
+    examples: |
+      - merci
+      - merci beaucoup
+      - super merci
+      - parfait, merci
+      - merci pour votre aide
+      - c'est gentil, merci
+      - top merci
+      - merci bien
+      - je vous remercie
+      - ok merci
 
-- intent: deny
-  examples: |
-    - no
-    - n
-    - never
-    - I don't think so
-    - don't like that
-    - no way
-    - not really
+  - intent: suivre_commande
+    examples: |
+      - où en est ma commande ?
+      - où en est ma commande [4521](numero_commande) ?
+      - je voudrais suivre ma commande
+      - je veux suivre ma commande [1234](numero_commande)
+      - suivi de commande
+      - suivi de ma commande [7788](numero_commande)
+      - quel est le statut de ma commande ?
+      - quel est le statut de la commande [3300](numero_commande)
+      - où est mon colis ?
+      - où est mon colis, commande [4521](numero_commande)
+      - ma commande est-elle expédiée ?
+      - est-ce que ma commande [1234](numero_commande) est partie ?
+      - quand vais-je recevoir ma commande ?
+      - je n'ai toujours pas reçu ma commande [98765](numero_commande)
+      - je n'ai pas reçu mon colis
+      - pouvez-vous me dire où en est la commande [55210](numero_commande) ?
+      - état de ma commande
+      - état de la commande [4521](numero_commande)
+      - je voudrais des nouvelles de ma commande
+      - des nouvelles de ma commande [7788](numero_commande) ?
+      - suivre la commande [123456](numero_commande)
+      - où en est la livraison de ma commande ?
+      - ma commande [AB12](numero_commande) est où ?
+      - suivi commande [CMD-45](numero_commande)
 
-- intent: mood_great
-  examples: |
-    - perfect
-    - great
-    - amazing
-    - feeling like a king
-    - wonderful
-    - I am feeling very good
-    - I am great
-    - I am amazing
-    - I am going to save the world
-    - super stoked
-    - extremely good
-    - so so perfect
-    - so good
-    - so perfect
-
-- intent: mood_unhappy
-  examples: |
-    - my day was horrible
-    - I am sad
-    - I don't feel very well
-    - I am disappointed
-    - super sad
-    - I'm so sad
-    - sad
-    - very sad
-    - unhappy
-    - not good
-    - not very good
-    - extremly sad
-    - so saad
-    - so sad
-
-- intent: bot_challenge
-  examples: |
-    - are you a bot?
-    - are you a human?
-    - am I talking to a bot?
-    - am I talking to a human?
+  - intent: donner_numero_commande
+    examples: |
+      - [4521](numero_commande)
+      - [1234](numero_commande)
+      - [98765](numero_commande)
+      - c'est la [4521](numero_commande)
+      - c'est la commande [7788](numero_commande)
+      - le numéro est [3300](numero_commande)
+      - numéro [55210](numero_commande)
+      - ma commande c'est la [1234](numero_commande)
+      - il s'agit de la commande [4521](numero_commande)
+      - n° [123456](numero_commande)
+      - voici mon numéro : [7788](numero_commande)
+      - commande numéro [3300](numero_commande)
+      - [AB12](numero_commande)
+      - c'est la [CMD-45](numero_commande)

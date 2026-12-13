@@ -1,13 +1,49 @@
+# Rules : des comportements toujours identiques (déterministes).
+# Plus fiables que les stories pour les réponses simples et les forms.
 version: "3.1"
 
 rules:
+  # --- Politesse ------------------------------------------------------------
+  - rule: Répondre à une salutation
+    steps:
+      - intent: saluer
+      - action: utter_saluer
 
-- rule: Say goodbye anytime the user says goodbye
-  steps:
-  - intent: goodbye
-  - action: utter_goodbye
+  - rule: Dire au revoir
+    steps:
+      - intent: au_revoir
+      - action: utter_au_revoir
 
-- rule: Say 'I am a bot' anytime the user challenges
-  steps:
-  - intent: bot_challenge
-  - action: utter_iamabot
+  - rule: Répondre à un remerciement
+    steps:
+      - intent: remercier
+      - action: utter_de_rien
+
+  # --- Suivi de commande ----------------------------------------------------
+  # 1. Démarrage du form quand l'utilisateur demande un suivi.
+  #    Si le numéro est déjà dans la phrase, le form le récupère et ne pose pas la question.
+  - rule: Démarrer le suivi de commande
+    steps:
+      - intent: suivre_commande
+      - action: formulaire_suivi_commande
+      - active_loop: formulaire_suivi_commande
+
+  # 2. Un numéro donné seul (« 4521 ») hors de tout form = demande de suivi.
+  - rule: Numéro donné seul, démarrer le suivi
+    condition:
+      - active_loop: null
+    steps:
+      - intent: donner_numero_commande
+      - action: formulaire_suivi_commande
+      - active_loop: formulaire_suivi_commande
+
+  # 3. Fin du form (tous les slots sont remplis et valides) : on appelle l'API.
+  - rule: Terminer le suivi de commande
+    condition:
+      - active_loop: formulaire_suivi_commande
+    steps:
+      - action: formulaire_suivi_commande
+      - active_loop: null
+      - slot_was_set:
+          - requested_slot: null
+      - action: action_suivre_commande
