@@ -25,3 +25,6 @@ Thumbs.db
 
 # Secrets éventuels
 .env
+
+# Notes personnelles (non publiées)
+GUIDE_REPRISE.md
