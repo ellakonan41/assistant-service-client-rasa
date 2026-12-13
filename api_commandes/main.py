@@ -1,16 +1,13 @@
-"""
-Point d'entrée de l'API de commandes simulée : il crée l'application et branche les routes.
+"""Point d'entrée de l'API de commandes simulée.
 
-Organisation du dossier api_commandes/ :
-    main.py     → crée l'application FastAPI (ce fichier, l'« orchestrateur »)
-    routes.py   → les routes (logique HTTP)
-    schemas.py  → la forme des données (modèles Pydantic)
-    donnees.py  → les données en mémoire (le « stockage »)
+Organisation du paquet :
+    main.py     création de l'application et enregistrement des routes
+    routes.py   endpoints HTTP
+    schemas.py  modèles Pydantic (entrées et sorties)
+    donnees.py  stockage en mémoire
 
-Lancer l'API :
-    uvicorn api_commandes.main:app --port 8000 --reload
-Documentation interactive :
-    http://localhost:8000/docs
+Lancement : uvicorn api_commandes.main:app --port 8000
+Documentation interactive : http://127.0.0.1:8000/docs
 """
 
 from fastapi import FastAPI
@@ -19,9 +16,8 @@ from api_commandes.routes import router
 
 app = FastAPI(
     title="API Commandes (simulée)",
-    description="Fausse API de commandes utilisée par l'assistant Rasa.",
+    description="API de commandes simulée, consommée par l'assistant Rasa.",
     version="1.0.0",
 )
 
-# Branche toutes les routes définies dans routes.py sur l'application.
 app.include_router(router)

@@ -1,15 +1,14 @@
-# Les services externes utilisés par le serveur Rasa.
+# Services externes utilisés par le serveur Rasa.
 # https://rasa.com/docs/rasa/custom-actions
 
-# Serveur d'actions (rasa-sdk) : exécute le code de actions/actions.py.
-# Lancé avec : rasa run actions   (port 5055 par défaut)
-# 127.0.0.1 plutôt que localhost : sous Windows, « localhost » essaie d'abord
-# l'IPv6 (::1) et perd ~2 s avant de basculer en IPv4.
+# Serveur d'actions (rasa run actions).
+# 127.0.0.1 plutôt que localhost : sous Windows, localhost tente d'abord l'IPv6
+# et ajoute environ 2 s de latence par appel.
 action_endpoint:
   url: "http://127.0.0.1:5055/webhook"
 
-# Les conversations sont gardées en mémoire (tracker store par défaut).
-# En production à forte volumétrie, on utiliserait Redis ou une base de données :
+# Tracker store : en mémoire par défaut. En production, un stockage partagé
+# (Redis, base de données) permet de répartir la charge sur plusieurs instances.
 #tracker_store:
 #  type: redis
 #  url: localhost

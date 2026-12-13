@@ -1,16 +1,14 @@
-# Environnement virtuel Python (propre à chaque machine, jamais versionné)
+# Environnement virtuel
 .venv/
 venv/
 
-# Fichiers générés par Python
+# Python
 __pycache__/
 *.pyc
 .pytest_cache/
 
-# Modèles Rasa entraînés : lourds, on les régénère avec `rasa train`
+# Rasa : modèles entraînés (régénérés par rasa train), caches et résultats de tests
 models/
-
-# Fichiers générés par Rasa
 .rasa/
 results/
 *.db
@@ -23,8 +21,8 @@ results/
 .DS_Store
 Thumbs.db
 
-# Secrets éventuels
+# Secrets
 .env
 
-# Notes personnelles (non publiées)
+# Notes personnelles
 GUIDE_REPRISE.md

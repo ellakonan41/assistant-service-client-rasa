@@ -1,6 +1,4 @@
-# Données NLU : des exemples de phrases pour chaque intent.
-# Le modèle apprend à classer une phrase nouvelle dans le bon intent.
-# Annotation des entités : [valeur](nom_entite)
+# Exemples d'entraînement NLU par intent. Annotation des entités : [valeur](entite)
 version: "3.1"
 
 nlu:

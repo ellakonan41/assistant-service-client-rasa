@@ -1,14 +1,11 @@
-"""
-Custom actions : le code Python appelé par le bot.
+"""Custom actions de l'assistant (exécutées par le serveur d'actions rasa-sdk).
 
-Le serveur Rasa décide QUELLE action lancer ; le serveur d'actions (rasa-sdk,
-port 5055) exécute ce code. Lancer le serveur d'actions :
-    rasa run actions
+Lancement : rasa run actions   (port 5055)
 
 Contenu :
-- fonctions utilitaires : extraire un numéro, traduire un statut ;
-- ValidateFormulaireSuiviCommande : vérifie le numéro saisi dans le form ;
-- ActionSuivreCommande : appelle l'API et répond à l'utilisateur.
+    - utilitaires : extraction du numéro de commande, libellé des statuts ;
+    - ValidateFormulaireSuiviCommande : validation du form de suivi ;
+    - ActionSuivreCommande : consultation de l'API et réponse à l'utilisateur.
 """
 
 import logging
@@ -24,14 +21,10 @@ from actions.client_commandes import ApiIndisponible, ClientCommandes, CommandeI
 
 logger = logging.getLogger(__name__)
 
-
-# ---------------------------------------------------------------------------
-# Fonctions utilitaires
-# ---------------------------------------------------------------------------
-# Une « référence » = un mot qui contient au moins un chiffre (ex. 4521, AB12, CMD-45).
+# Référence de commande candidate : un mot contenant au moins un chiffre (ex. 4521, AB12, CMD-45).
 MOTIF_REFERENCE = re.compile(r"[\w-]*\d[\w-]*")
 
-# Traduction des codes techniques de l'API en texte lisible pour le client.
+# Correspondance entre les codes de statut de l'API et les libellés affichés au client.
 STATUTS_LISIBLES = {
     "en_preparation": "en cours de préparation",
     "expediee": "expédiée",
@@ -41,14 +34,17 @@ STATUTS_LISIBLES = {
 
 
 def extraire_numero(texte: Any) -> Optional[str]:
-    """Renvoie le numéro de commande contenu dans le texte, ou None s'il est invalide.
+    """Extrait un numéro de commande valide d'un texte libre.
 
-    Exemples :
-        "4521"                    -> "4521"
-        "c'est la commande 4521"  -> "4521"
-        "AB12"                    -> None  (lettres mélangées aux chiffres)
-        "bonjour"                 -> None  (aucun numéro)
-        "4521 ou 1234"            -> None  (ambigu : plusieurs numéros)
+    Retourne le numéro si le texte contient exactement une référence composée
+    uniquement de chiffres, sinon None.
+
+    >>> extraire_numero("c'est la commande 4521")
+    '4521'
+    >>> extraire_numero("AB12") is None        # lettres et chiffres mélangés
+    True
+    >>> extraire_numero("4521 ou 1234") is None  # référence ambiguë
+    True
     """
     if texte is None:
         return None
@@ -60,24 +56,17 @@ def extraire_numero(texte: Any) -> Optional[str]:
 
 
 def libelle_statut(code: str) -> str:
-    """Traduit un code de statut (« en_livraison ») en texte (« en cours de livraison »)."""
-    # Si l'API invente un nouveau statut, on affiche le code sans les « _ » plutôt que de planter.
+    """Traduit un code de statut de l'API en libellé lisible.
+
+    Un code inconnu est affiché tel quel (sans « _ ») plutôt que de provoquer une erreur.
+    """
     return STATUTS_LISIBLES.get(code, code.replace("_", " "))
 
 
-# ---------------------------------------------------------------------------
-# Validation du form de suivi de commande
-# ---------------------------------------------------------------------------
 class ValidateFormulaireSuiviCommande(FormValidationAction):
-    """Vérifie chaque slot du form `formulaire_suivi_commande`.
-
-    Rasa appelle automatiquement `validate_<nom_du_slot>` quand le slot est rempli.
-    - on renvoie {slot: valeur} pour accepter (éventuellement nettoyée) ;
-    - on renvoie {slot: None} pour refuser : le form repose alors la question.
-    """
+    """Validation des slots du form `formulaire_suivi_commande`."""
 
     def name(self) -> Text:
-        # Convention Rasa : "validate_" + nom du form.
         return "validate_formulaire_suivi_commande"
 
     def validate_numero_commande(
@@ -87,6 +76,7 @@ class ValidateFormulaireSuiviCommande(FormValidationAction):
         tracker: Tracker,
         domain: DomainDict,
     ) -> Dict[Text, Any]:
+        """Accepte un numéro uniquement composé de chiffres ; sinon le form repose la question."""
         numero = extraire_numero(slot_value)
         if numero is None:
             dispatcher.utter_message(response="utter_numero_invalide")
@@ -94,14 +84,11 @@ class ValidateFormulaireSuiviCommande(FormValidationAction):
         return {"numero_commande": numero}
 
 
-# ---------------------------------------------------------------------------
-# Action : suivi de commande
-# ---------------------------------------------------------------------------
 class ActionSuivreCommande(Action):
-    """Interroge l'API et donne le statut de la commande à l'utilisateur."""
+    """Consulte le statut d'une commande et le communique à l'utilisateur."""
 
     def __init__(self, client: Optional[ClientCommandes] = None) -> None:
-        # Le client peut être injecté (tests avec un mock) ; sinon on crée le vrai.
+        # Injection du client : permet d'utiliser un mock dans les tests.
         self.client = client or ClientCommandes()
 
     def name(self) -> Text:
@@ -126,12 +113,11 @@ class ActionSuivreCommande(Action):
             logger.error("Erreur inattendue de l'API commandes : %s", erreur)
             dispatcher.utter_message(response="utter_api_indisponible")
         else:
-            # Pas d'erreur : on transforme la réponse technique en phrase claire.
             dispatcher.utter_message(
                 response="utter_statut_commande",
                 numero=numero,
                 statut=libelle_statut(commande["statut"]),
             )
 
-        # On vide le slot : la prochaine demande repartira d'un numéro neuf.
+        # Réinitialisation du slot : une nouvelle demande de suivi redemandera le numéro.
         return [SlotSet("numero_commande", None)]

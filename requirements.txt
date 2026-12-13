@@ -1,20 +1,14 @@
-# Dépendances du projet (Python 3.10 obligatoire : Rasa 3.6 ne supporte pas les versions plus récentes)
-#
-# Rasa 3.6 impose d'anciennes versions de certaines bibliothèques (pydantic 1.10, websockets 10.4...).
-# Les autres versions ci-dessous ont été choisies pour rester compatibles avec elles.
+# Python 3.10 requis (Rasa 3.6 supporte Python 3.8 à 3.10).
+# Rasa 3.6 impose pydantic 1.10 et websockets 10.4 : les versions ci-dessous sont choisies en conséquence.
 
-# --- Assistant conversationnel ---
-# Rasa Open Source, dernière version de la branche 3.6 (installe aussi rasa-sdk 3.6.x pour le serveur d'actions)
+# Assistant (inclut rasa-sdk 3.6 pour le serveur d'actions)
 rasa==3.6.21
 
-# --- API de commandes simulée ---
-# FastAPI < 0.126 : dernières versions compatibles avec pydantic 1.x (imposé par Rasa)
-fastapi==0.125.0
-# uvicorn < 0.35 : les versions récentes exigent websockets >= 13, Rasa impose websockets 10.4
-uvicorn==0.34.3
-# Client HTTP asynchrone (appels à l'API depuis les custom actions + TestClient de FastAPI)
-httpx==0.29.0
+# API de commandes simulée
+fastapi==0.125.0   # dernière branche compatible pydantic 1.x
+uvicorn==0.34.3    # les versions >= 0.35 exigent websockets >= 13
+httpx==0.29.0      # client HTTP asynchrone des custom actions
 
-# --- Tests ---
+# Tests
 pytest==8.4.2
 pytest-asyncio==1.5.0

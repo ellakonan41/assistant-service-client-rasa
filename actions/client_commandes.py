@@ -1,15 +1,13 @@
-"""
-Client de l'API de commandes : regroupe TOUS les appels HTTP faits par le bot.
+"""Client HTTP asynchrone de l'API de commandes.
 
-Pourquoi une classe à part ?
-- les custom actions ne savent rien de HTTP : elles appellent des méthodes
-  comme `lire_commande("4521")` et reçoivent un dictionnaire ou une exception ;
-- l'URL et le timeout sont configurés à un seul endroit ;
-- dans les tests, on remplace ce client par un faux (mock) : pas besoin de l'API.
+Centralise tous les appels du bot vers l'API : URL de base, timeout et
+traduction des erreurs HTTP en exceptions métier. Les custom actions ne
+manipulent jamais HTTP directement, ce qui permet de remplacer ce client
+par un mock dans les tests.
 
-Configuration par variables d'environnement :
-    API_COMMANDES_URL      (défaut : http://127.0.0.1:8000)
-    API_COMMANDES_TIMEOUT  (défaut : 3 secondes)
+Configuration (variables d'environnement) :
+    API_COMMANDES_URL      URL de base de l'API (défaut : http://127.0.0.1:8000)
+    API_COMMANDES_TIMEOUT  délai maximal d'un appel, en secondes (défaut : 3)
 """
 
 import os
@@ -18,43 +16,35 @@ from typing import Optional
 import httpx
 
 
-# ---------------------------------------------------------------------------
-# Exceptions : chaque problème possible a son propre type.
-# Les actions les interceptent pour choisir le bon message à l'utilisateur.
-# ---------------------------------------------------------------------------
 class ErreurApiCommandes(Exception):
-    """Classe mère de toutes les erreurs du client (permet de toutes les attraper d'un coup)."""
+    """Erreur de base du client de l'API de commandes."""
 
 
 class ApiIndisponible(ErreurApiCommandes):
-    """L'API ne répond pas : serveur arrêté, délai dépassé (timeout) ou erreur 5xx."""
+    """API injoignable, délai dépassé ou erreur serveur (5xx)."""
 
 
 class CommandeIntrouvable(ErreurApiCommandes):
-    """L'API a répondu 404 : la commande n'existe pas."""
+    """Commande inexistante (404)."""
 
 
 class NumeroInvalide(ErreurApiCommandes):
-    """L'API a répondu 422 : le numéro ou les données envoyées sont invalides."""
+    """Données refusées par l'API (422)."""
 
 
-# ---------------------------------------------------------------------------
-# Le client
-# ---------------------------------------------------------------------------
 class ClientCommandes:
-    """Appelle l'API de commandes de façon asynchrone avec httpx.AsyncClient."""
+    """Client asynchrone de l'API de commandes, basé sur httpx.AsyncClient."""
 
     def __init__(self, url_base: Optional[str] = None, timeout: Optional[float] = None) -> None:
-        # Les paramètres passés explicitement (tests) sont prioritaires sur les variables d'environnement.
+        # Les paramètres explicites sont prioritaires sur les variables d'environnement.
         self.url_base = (url_base or os.getenv("API_COMMANDES_URL", "http://127.0.0.1:8000")).rstrip("/")
         self.timeout = timeout if timeout is not None else float(os.getenv("API_COMMANDES_TIMEOUT", "3"))
 
     async def _requete(self, methode: str, chemin: str, json: Optional[dict] = None) -> httpx.Response:
-        """Envoie une requête et transforme les pannes réseau en ApiIndisponible.
+        """Exécute une requête HTTP et convertit les défaillances réseau en ApiIndisponible.
 
-        `async with` ouvre une connexion et la referme proprement à la fin.
-        `await` : pendant l'attente de la réponse, le serveur d'actions peut
-        traiter les messages d'autres utilisateurs (pas de blocage).
+        L'appel est non bloquant : le serveur d'actions continue de traiter
+        les autres conversations pendant l'attente de la réponse.
         """
         try:
             async with httpx.AsyncClient(base_url=self.url_base, timeout=self.timeout) as client:
@@ -62,7 +52,6 @@ class ClientCommandes:
         except httpx.TimeoutException as erreur:
             raise ApiIndisponible(f"Délai de {self.timeout} s dépassé pour {methode} {chemin}") from erreur
         except httpx.RequestError as erreur:
-            # Connexion refusée, nom de serveur inconnu, etc.
             raise ApiIndisponible(f"API injoignable ({erreur.__class__.__name__})") from erreur
 
         if reponse.status_code >= 500:
@@ -70,7 +59,13 @@ class ClientCommandes:
         return reponse
 
     async def lire_commande(self, numero: str) -> dict:
-        """Renvoie la commande : {"numero", "statut", "adresse_livraison", "expediee"}."""
+        """Retourne la commande (numero, statut, adresse_livraison, expediee).
+
+        Raises:
+            CommandeIntrouvable: la commande n'existe pas.
+            NumeroInvalide: le numéro est refusé par l'API.
+            ApiIndisponible: l'API ne répond pas ou est en erreur.
+        """
         reponse = await self._requete("GET", f"/commandes/{numero}")
         if reponse.status_code == 404:
             raise CommandeIntrouvable(numero)

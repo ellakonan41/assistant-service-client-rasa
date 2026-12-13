@@ -1,6 +1,4 @@
-# Stories : des exemples de conversations complètes.
-# Le modèle (TEDPolicy) généralise à partir d'elles pour les enchaînements
-# qui ne sont pas couverts par une rule.
+# Exemples de conversations complètes (apprentissage de la TEDPolicy).
 version: "3.1"
 
 stories:

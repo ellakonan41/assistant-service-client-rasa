@@ -1,40 +1,31 @@
-# La recette d'entraînement du bot.
+# Configuration d'entraînement : pipeline NLU et policies de dialogue.
 # https://rasa.com/docs/rasa/model-configuration/
 recipe: default.v1
-
-# Identifiant unique de l'assistant (utile si plusieurs assistants partagent une infrastructure).
 assistant_id: assistant-service-client
-
 language: fr
 
-# --- NLU : comprendre une phrase (intent + entités) -----------------------
-# Chaque composant transforme le message, dans l'ordre.
+# NLU : classification d'intent et extraction d'entités.
 pipeline:
-  # 1. Découpe la phrase en mots (tokens) sur les espaces.
   - name: WhitespaceTokenizer
-  # 2. Transforme les mots en nombres (features) que le modèle peut lire.
   - name: RegexFeaturizer
   - name: LexicalSyntacticFeaturizer
-  - name: CountVectorsFeaturizer          # mots entiers
-  - name: CountVectorsFeaturizer          # morceaux de mots : résiste aux fautes de frappe
+  - name: CountVectorsFeaturizer
+  # N-grammes de caractères : meilleure tolérance aux fautes de frappe.
+  - name: CountVectorsFeaturizer
     analyzer: char_wb
     min_ngram: 1
     max_ngram: 4
-  # 3. DIET : un seul réseau de neurones qui prédit l'intent ET extrait les entités.
+  # DIET : modèle unique pour l'intent et les entités.
   - name: DIETClassifier
     epochs: 100
     constrain_similarities: true
-  # 4. Ramène les synonymes d'une entité à une même valeur.
   - name: EntitySynonymMapper
 
-# --- Core : décider de la prochaine action --------------------------------
+# Dialogue : choix de la prochaine action.
 policies:
-  # Rejoue exactement les stories apprises.
   - name: MemoizationPolicy
-  # Applique les rules et gère les forms.
-  - name: RulePolicy
-  # Réseau de neurones qui généralise à partir des stories (5 derniers tours).
-  - name: TEDPolicy
+  - name: RulePolicy    # rules et forms
+  - name: TEDPolicy     # généralisation à partir des stories
     max_history: 5
     epochs: 100
     constrain_similarities: true

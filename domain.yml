@@ -1,46 +1,37 @@
-# Le domain : l'« univers » du bot.
-# Tout ce que le bot connaît doit être déclaré ici : intents, entités, slots,
-# forms, réponses et custom actions.
+# Domain de l'assistant : intents, entités, slots, forms, réponses et actions.
 version: "3.1"
 
-# --- Intents : ce que l'utilisateur peut vouloir --------------------------
 intents:
   - saluer
   - au_revoir
   - remercier
-  - suivre_commande          # « où en est ma commande 4521 ? »
-  - donner_numero_commande   # « 4521 », « c'est la 4521 » (réponse à une question du bot)
+  - suivre_commande
+  - donner_numero_commande
 
-# --- Entités : les informations extraites des phrases ---------------------
 entities:
   - numero_commande
 
-# --- Slots : la mémoire du bot pendant la conversation --------------------
 slots:
   numero_commande:
     type: text
-    # Le numéro lui-même ne change pas le déroulé du dialogue : on ne le donne
-    # pas aux policies (le form s'occupe de savoir s'il manque).
+    # Valeur sans incidence sur la prédiction du dialogue : sa présence est gérée par le form.
     influence_conversation: false
     mappings:
-      # 1. Rempli automatiquement si le NLU détecte l'entité dans n'importe quel message.
+      # Numéro détecté par le NLU dans n'importe quel message.
       - type: from_entity
         entity: numero_commande
-      # 2. Quand le form vient de demander le numéro, on prend tout le texte
-      #    tapé ; la validation (actions.py) en extrait le numéro ou le refuse.
+      # Réponse libre à la question du form ; le numéro est extrait et contrôlé à la validation.
       - type: from_text
         conditions:
           - active_loop: formulaire_suivi_commande
             requested_slot: numero_commande
 
-# --- Forms : collecte guidée d'informations -------------------------------
 forms:
   formulaire_suivi_commande:
     required_slots:
       - numero_commande
 
-# --- Réponses écrites à l'avance ------------------------------------------
-# {numero} et {statut} sont remplis par les custom actions.
+# Les variables {numero} et {statut} sont fournies par les custom actions.
 responses:
   utter_saluer:
     - text: "Bonjour ! Je suis l'assistant du service client. Je peux vous donner le suivi d'une commande. Que puis-je faire pour vous ?"
@@ -51,7 +42,7 @@ responses:
   utter_de_rien:
     - text: "Avec plaisir ! Puis-je vous aider pour autre chose ?"
 
-  # Convention Rasa : utter_ask_<slot> = question posée par le form pour remplir ce slot.
+  # Question posée par le form (convention utter_ask_<slot>).
   utter_ask_numero_commande:
     - text: "Quel est votre numéro de commande ? (par exemple 4521)"
 
@@ -67,11 +58,10 @@ responses:
   utter_api_indisponible:
     - text: "Désolé, le service de suivi des commandes est momentanément indisponible. Merci de réessayer dans quelques minutes."
 
-# --- Custom actions (code Python dans actions/actions.py) -----------------
 actions:
   - action_suivre_commande
   - validate_formulaire_suivi_commande
 
 session_config:
-  session_expiration_time: 60  # minutes d'inactivité avant une nouvelle session
+  session_expiration_time: 60  # minutes
   carry_over_slots_to_new_session: false

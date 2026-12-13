@@ -1,9 +1,7 @@
-# Rules : des comportements toujours identiques (déterministes).
-# Plus fiables que les stories pour les réponses simples et les forms.
+# Comportements déterministes : politesse et pilotage des forms.
 version: "3.1"
 
 rules:
-  # --- Politesse ------------------------------------------------------------
   - rule: Répondre à une salutation
     steps:
       - intent: saluer
@@ -19,17 +17,16 @@ rules:
       - intent: remercier
       - action: utter_de_rien
 
-  # --- Suivi de commande ----------------------------------------------------
-  # 1. Démarrage du form quand l'utilisateur demande un suivi.
-  #    Si le numéro est déjà dans la phrase, le form le récupère et ne pose pas la question.
+  # Suivi de commande -----------------------------------------------------
+  # Le form ne pose la question que si le numéro n'a pas été fourni.
   - rule: Démarrer le suivi de commande
     steps:
       - intent: suivre_commande
       - action: formulaire_suivi_commande
       - active_loop: formulaire_suivi_commande
 
-  # 2. Un numéro donné seul (« 4521 ») hors de tout form = demande de suivi.
-  - rule: Numéro donné seul, démarrer le suivi
+  # Un numéro saisi seul, hors form, est interprété comme une demande de suivi.
+  - rule: Démarrer le suivi à partir d'un numéro seul
     condition:
       - active_loop: null
     steps:
@@ -37,7 +34,6 @@ rules:
       - action: formulaire_suivi_commande
       - active_loop: formulaire_suivi_commande
 
-  # 3. Fin du form (tous les slots sont remplis et valides) : on appelle l'API.
   - rule: Terminer le suivi de commande
     condition:
       - active_loop: formulaire_suivi_commande

@@ -1,12 +1,4 @@
-"""
-Tests de l'API de commandes simulée.
-
-Le TestClient de FastAPI appelle l'API directement en mémoire :
-pas besoin de lancer le serveur uvicorn.
-
-Lancer les tests :
-    pytest tests/test_api.py -v
-"""
+"""Tests de l'API de commandes simulée (TestClient FastAPI, sans serveur)."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,11 +11,7 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def donnees_propres():
-    """Avant chaque test, on remet les données à zéro.
-
-    Sans ça, un test qui modifie une adresse influencerait les tests suivants.
-    autouse=True : la fixture s'applique automatiquement à tous les tests du fichier.
-    """
+    """Isole chaque test en restaurant les données initiales."""
     reinitialiser_donnees()
 
 
@@ -60,14 +48,14 @@ def test_modifier_adresse_commande_non_expediee():
     reponse = client.put("/commandes/1234/adresse", json={"adresse_livraison": nouvelle})
     assert reponse.status_code == 200
     assert reponse.json()["adresse_livraison"] == nouvelle
-    # La modification est bien enregistrée : une nouvelle lecture la renvoie.
+    # La modification est persistée.
     assert client.get("/commandes/1234").json()["adresse_livraison"] == nouvelle
 
 
 def test_modifier_adresse_commande_expediee_renvoie_409():
     reponse = client.put("/commandes/4521/adresse", json={"adresse_livraison": "20 rue de la Paix, 75002 Paris"})
     assert reponse.status_code == 409
-    # L'adresse n'a pas changé.
+    # L'adresse est inchangée.
     assert client.get("/commandes/4521").json()["adresse_livraison"] == "12 rue des Lilas, 75011 Paris"
 
 

@@ -1,5 +1,4 @@
-# Conversations de test, rejouées avec : rasa test
-# (complétées à l'étape 6 : cas d'erreur, modification d'adresse, FAQ...)
+# Conversations de test de bout en bout, exécutées avec : rasa test
 version: "3.1"
 
 stories:
