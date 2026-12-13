@@ -1,0 +1,27 @@
+# Environnement virtuel Python (propre à chaque machine, jamais versionné)
+.venv/
+venv/
+
+# Fichiers générés par Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Modèles Rasa entraînés : lourds, on les régénère avec `rasa train`
+models/
+
+# Fichiers générés par Rasa
+.rasa/
+results/
+*.db
+*.db-shm
+*.db-wal
+
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets éventuels
+.env

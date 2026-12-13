@@ -1,0 +1,3 @@
+# Dépendances du projet (Python 3.10 obligatoire : Rasa 3.6 ne supporte pas les versions plus récentes)
+# Rasa Open Source, dernière version de la branche 3.6 (installe aussi rasa-sdk 3.6.x pour le serveur d'actions)
+rasa==3.6.21
