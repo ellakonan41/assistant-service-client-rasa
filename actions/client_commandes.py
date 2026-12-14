@@ -28,8 +28,12 @@ class CommandeIntrouvable(ErreurApiCommandes):
     """Commande inexistante (404)."""
 
 
-class NumeroInvalide(ErreurApiCommandes):
-    """Données refusées par l'API (422)."""
+class CommandeDejaExpediee(ErreurApiCommandes):
+    """Modification refusée car la commande est déjà expédiée (409)."""
+
+
+class DonneesInvalides(ErreurApiCommandes):
+    """Données refusées par l'API (422) : numéro ou adresse invalide."""
 
 
 class ClientCommandes:
@@ -63,14 +67,34 @@ class ClientCommandes:
 
         Raises:
             CommandeIntrouvable: la commande n'existe pas.
-            NumeroInvalide: le numéro est refusé par l'API.
+            DonneesInvalides: le numéro est refusé par l'API.
             ApiIndisponible: l'API ne répond pas ou est en erreur.
         """
         reponse = await self._requete("GET", f"/commandes/{numero}")
         if reponse.status_code == 404:
             raise CommandeIntrouvable(numero)
         if reponse.status_code == 422:
-            raise NumeroInvalide(numero)
+            raise DonneesInvalides(numero)
+        if reponse.status_code != 200:
+            raise ErreurApiCommandes(f"Réponse inattendue : {reponse.status_code}")
+        return reponse.json()
+
+    async def modifier_adresse(self, numero: str, adresse: str) -> dict:
+        """Modifie l'adresse de livraison et retourne la commande mise à jour.
+
+        Raises:
+            CommandeIntrouvable: la commande n'existe pas.
+            CommandeDejaExpediee: la commande est déjà expédiée.
+            DonneesInvalides: le numéro ou l'adresse est refusé par l'API.
+            ApiIndisponible: l'API ne répond pas ou est en erreur.
+        """
+        reponse = await self._requete("PUT", f"/commandes/{numero}/adresse", json={"adresse_livraison": adresse})
+        if reponse.status_code == 404:
+            raise CommandeIntrouvable(numero)
+        if reponse.status_code == 409:
+            raise CommandeDejaExpediee(numero)
+        if reponse.status_code == 422:
+            raise DonneesInvalides(numero)
         if reponse.status_code != 200:
             raise ErreurApiCommandes(f"Réponse inattendue : {reponse.status_code}")
         return reponse.json()

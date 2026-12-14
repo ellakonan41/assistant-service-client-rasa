@@ -43,3 +43,21 @@ rules:
       - slot_was_set:
           - requested_slot: null
       - action: action_suivre_commande
+
+  # Modification de l'adresse -------------------------------------------------
+  - rule: Démarrer la modification d'adresse
+    steps:
+      - intent: modifier_adresse
+      - action: formulaire_modification_adresse
+      - active_loop: formulaire_modification_adresse
+
+  # Fin du form : adresse complète, ou arrêt anticipé (commande expédiée, API indisponible).
+  - rule: Terminer la modification d'adresse
+    condition:
+      - active_loop: formulaire_modification_adresse
+    steps:
+      - action: formulaire_modification_adresse
+      - active_loop: null
+      - slot_was_set:
+          - requested_slot: null
+      - action: action_modifier_adresse

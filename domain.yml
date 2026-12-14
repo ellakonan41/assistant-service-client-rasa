@@ -6,6 +6,7 @@ intents:
   - au_revoir
   - remercier
   - suivre_commande
+  - modifier_adresse
   - donner_numero_commande
 
 entities:
@@ -14,27 +15,57 @@ entities:
 slots:
   numero_commande:
     type: text
-    # Valeur sans incidence sur la prédiction du dialogue : sa présence est gérée par le form.
+    # Valeur sans incidence sur la prédiction du dialogue : sa présence est gérée par les forms.
     influence_conversation: false
     mappings:
-      # Numéro détecté par le NLU dans n'importe quel message.
+      # Numéro détecté par le NLU, hors form ou lorsqu'un form demande le numéro.
+      # Pendant la saisie de l'adresse, un code postal ne doit pas écraser le numéro.
       - type: from_entity
         entity: numero_commande
-      # Réponse libre à la question du form ; le numéro est extrait et contrôlé à la validation.
+        conditions:
+          - active_loop: null
+          - active_loop: formulaire_suivi_commande
+            requested_slot: numero_commande
+          - active_loop: formulaire_modification_adresse
+            requested_slot: numero_commande
+      # Réponse libre à la question d'un form ; le numéro est extrait et contrôlé à la validation.
       - type: from_text
         conditions:
           - active_loop: formulaire_suivi_commande
             requested_slot: numero_commande
+          - active_loop: formulaire_modification_adresse
+            requested_slot: numero_commande
+
+  nouvelle_adresse:
+    type: text
+    influence_conversation: false
+    mappings:
+      - type: from_text
+        conditions:
+          - active_loop: formulaire_modification_adresse
+            requested_slot: nouvelle_adresse
+
+  # Positionné par la validation pour arrêter le form de modification : deja_expediee, api_indisponible.
+  motif_arret:
+    type: text
+    influence_conversation: false
+    mappings:
+      - type: custom
 
 forms:
   formulaire_suivi_commande:
     required_slots:
       - numero_commande
 
-# Les variables {numero} et {statut} sont fournies par les custom actions.
+  formulaire_modification_adresse:
+    required_slots:
+      - numero_commande
+      - nouvelle_adresse
+
+# Les variables {numero}, {statut} et {adresse} sont fournies par les custom actions.
 responses:
   utter_saluer:
-    - text: "Bonjour ! Je suis l'assistant du service client. Je peux vous donner le suivi d'une commande. Que puis-je faire pour vous ?"
+    - text: "Bonjour ! Je suis l'assistant du service client. Je peux suivre une commande ou modifier son adresse de livraison. Que puis-je faire pour vous ?"
 
   utter_au_revoir:
     - text: "Au revoir et à bientôt !"
@@ -42,12 +73,18 @@ responses:
   utter_de_rien:
     - text: "Avec plaisir ! Puis-je vous aider pour autre chose ?"
 
-  # Question posée par le form (convention utter_ask_<slot>).
+  # Questions posées par les forms (convention utter_ask_<slot>).
   utter_ask_numero_commande:
     - text: "Quel est votre numéro de commande ? (par exemple 4521)"
 
+  utter_ask_nouvelle_adresse:
+    - text: "Quelle est la nouvelle adresse de livraison ? (numéro, rue, code postal et ville)"
+
   utter_numero_invalide:
     - text: "Ce numéro de commande n'est pas valide : il doit contenir uniquement des chiffres."
+
+  utter_adresse_invalide:
+    - text: "Cette adresse semble incomplète : merci d'indiquer le numéro, la rue, le code postal et la ville."
 
   utter_statut_commande:
     - text: "Votre commande {numero} est {statut}."
@@ -55,12 +92,20 @@ responses:
   utter_commande_introuvable:
     - text: "Je ne trouve aucune commande portant le numéro {numero}. Pouvez-vous vérifier le numéro ?"
 
+  utter_adresse_modifiee:
+    - text: "C'est noté : la commande {numero} sera livrée au {adresse}."
+
+  utter_commande_deja_expediee:
+    - text: "Désolé, la commande {numero} est déjà partie : son adresse de livraison ne peut plus être modifiée."
+
   utter_api_indisponible:
-    - text: "Désolé, le service de suivi des commandes est momentanément indisponible. Merci de réessayer dans quelques minutes."
+    - text: "Désolé, notre service de gestion des commandes est momentanément indisponible. Merci de réessayer dans quelques minutes."
 
 actions:
   - action_suivre_commande
   - validate_formulaire_suivi_commande
+  - action_modifier_adresse
+  - validate_formulaire_modification_adresse
 
 session_config:
   session_expiration_time: 60  # minutes

@@ -68,6 +68,31 @@ nlu:
       - ma commande [AB12](numero_commande) est où ?
       - suivi commande [CMD-45](numero_commande)
 
+  - intent: modifier_adresse
+    examples: |
+      - je veux changer mon adresse de livraison
+      - je voudrais modifier l'adresse de livraison
+      - changer l'adresse de ma commande
+      - modifier l'adresse de la commande [1234](numero_commande)
+      - je souhaite changer l'adresse de livraison de ma commande [4521](numero_commande)
+      - je me suis trompé d'adresse
+      - j'ai fait une erreur dans mon adresse
+      - je dois corriger mon adresse de livraison
+      - pouvez-vous changer l'adresse de livraison ?
+      - est-il possible de modifier mon adresse ?
+      - je déménage, je dois changer l'adresse de ma commande
+      - livrer ma commande à une autre adresse
+      - je voudrais être livré ailleurs
+      - nouvelle adresse pour la commande [7788](numero_commande)
+      - changement d'adresse
+      - changement d'adresse pour la commande [3300](numero_commande)
+      - mettre à jour mon adresse de livraison
+      - l'adresse de livraison n'est pas la bonne
+      - corriger l'adresse de la commande [55210](numero_commande)
+      - je veux faire livrer la commande [98765](numero_commande) à une autre adresse
+      - modifier adresse
+      - modifier l'adresse de la commande [AB12](numero_commande)
+
   - intent: donner_numero_commande
     examples: |
       - [4521](numero_commande)

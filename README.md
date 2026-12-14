@@ -27,10 +27,17 @@ Assistant de service client pour une boutique en ligne fictive, construit avec *
 - **Validation** de la saisie : le numéro doit être composé uniquement de chiffres.
 - Consultation de l'API et traduction du statut technique en message clair (`en_livraison` → « en cours de livraison »).
 
+**Modification de l'adresse de livraison**
+- **Form à deux champs** : numéro de commande, puis nouvelle adresse.
+- **Vérification anticipée** : l'état de la commande est contrôlé auprès de l'API dès la saisie du numéro ; si elle est déjà expédiée, le form s'arrête avec un refus explicite, sans demander l'adresse.
+- **Validation de l'adresse** : longueur minimale, présence d'un numéro et d'un nom de voie ; espaces superflus supprimés.
+- Enregistrement via `PUT /commandes/{numero}/adresse`, avec gestion du refus (409) si le colis part entre-temps.
+
 **Gestion des cas limites**
-- Numéro invalide (`AB12`) : refus explicite et nouvelle demande.
-- Commande introuvable (404) : message dédié.
-- API indisponible ou trop lente (timeout de 3 s) : message de repli, sans blocage de la conversation.
+- Numéro invalide (`AB12`) ou adresse incomplète : refus explicite et nouvelle demande.
+- Commande introuvable (404) : message dédié et nouvelle demande du numéro.
+- Commande déjà expédiée (409) : refus poli de la modification.
+- API indisponible ou trop lente (timeout de 3 s) : message de repli et arrêt propre du parcours, sans blocage de la conversation.
 
 ---
 
@@ -60,6 +67,13 @@ Déroulé d'une demande de suivi :
 3. Le form terminé, l'action `action_suivre_commande` appelle `GET /commandes/4521`.
 4. La réponse (`statut: en_livraison`) est traduite : « Votre commande 4521 est en cours de livraison. »
 
+Déroulé d'une modification d'adresse :
+
+1. « Je veux changer mon adresse de livraison » → intent `modifier_adresse` → activation du form `formulaire_modification_adresse`.
+2. Numéro saisi → validation du format puis `GET /commandes/{numero}` : commande introuvable → nouvelle demande ; commande expédiée ou API indisponible → arrêt anticipé du form.
+3. Adresse saisie → validation et normalisation.
+4. Form terminé → l'action `action_modifier_adresse` appelle `PUT /commandes/{numero}/adresse` ou explique le refus.
+
 ---
 
 ## Stack technique
@@ -81,7 +95,7 @@ Déroulé d'une demande de suivi :
 ```text
 assistant-service-client-rasa/
 ├── actions/                   # Custom actions (serveur d'actions)
-│   ├── actions.py             #   validation du form et action de suivi
+│   ├── actions.py             #   validation des forms, actions de suivi et de modification
 │   └── client_commandes.py    #   client HTTP de l'API et exceptions métier
 ├── api_commandes/             # API de commandes simulée (FastAPI)
 │   ├── main.py                #   création de l'application
@@ -192,7 +206,26 @@ Utilisateur : suivi de ma commande 9999
 Assistant   : Je ne trouve aucune commande portant le numéro 9999. Pouvez-vous vérifier le numéro ?
 
 Utilisateur : où en est ma commande 4521 ?        (API arrêtée ou réponse > 3 s)
-Assistant   : Désolé, le service de suivi des commandes est momentanément indisponible. Merci de réessayer dans quelques minutes.
+Assistant   : Désolé, notre service de gestion des commandes est momentanément indisponible. Merci de réessayer dans quelques minutes.
+```
+
+Modification d'adresse :
+```text
+Utilisateur : je veux changer mon adresse de livraison
+Assistant   : Quel est votre numéro de commande ? (par exemple 4521)
+Utilisateur : 1234
+Assistant   : Quelle est la nouvelle adresse de livraison ? (numéro, rue, code postal et ville)
+Utilisateur : Paris
+Assistant   : Cette adresse semble incomplète : merci d'indiquer le numéro, la rue, le code postal et la ville.
+Assistant   : Quelle est la nouvelle adresse de livraison ? (numéro, rue, code postal et ville)
+Utilisateur : 20 rue de la Paix, 75002 Paris
+Assistant   : C'est noté : la commande 1234 sera livrée au 20 rue de la Paix, 75002 Paris.
+```
+
+Commande déjà expédiée :
+```text
+Utilisateur : changer l'adresse de ma commande 4521
+Assistant   : Désolé, la commande 4521 est déjà partie : son adresse de livraison ne peut plus être modifiée.
 ```
 
 ---
@@ -238,5 +271,7 @@ Couverture de l'API : cas nominaux, commande introuvable (404), commande déjà 
 - **Appels asynchrones** (`httpx.AsyncClient`, `async def run`) : l'attente d'une réponse de l'API ne bloque pas le traitement des autres conversations, ce qui est déterminant pour une forte volumétrie.
 - **Timeout court (3 s) et message de repli** : en cas de lenteur ou de panne de l'API, l'utilisateur reçoit une réponse claire au lieu d'une attente indéfinie.
 - **Validation en deux niveaux** : le form refuse les saisies invalides avant tout appel, l'API applique ses propres contrôles (422).
+- **Arrêt anticipé du form** : la validation du numéro interroge l'API et peut terminer le form (surcharge de `required_slots`) lorsque la commande est déjà expédiée, pour ne pas faire saisir une adresse inutilement. Le refus 409 reste géré à l'enregistrement si l'état change entre-temps.
+- **Slots remplis selon le contexte** : les conditions de mapping empêchent un code postal saisi dans l'adresse d'écraser le numéro de commande.
 - **Messages dans `domain.yml`** : les textes sont séparés de la logique ; les actions fournissent uniquement les variables.
 - **Versions figées** : Rasa 3.6 impose pydantic 1.x et websockets 10.x ; FastAPI et Uvicorn sont fixés sur des versions compatibles pour un environnement unique et reproductible.
